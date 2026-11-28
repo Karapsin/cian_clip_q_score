@@ -10,6 +10,12 @@ The **CLIP Q-score** is an open, reproducible, and computationally efficient vis
 
 The application covers approximately 500,000 real-estate images and evaluates whether the metric predicts listing characteristics, asking prices, and time on the market for secondary sales and long-term rentals.
 
+## License
+
+This repository uses the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International** license.
+
+See [LICENSE](LICENSE) for the full license text.
+
 ## Repository overview
 
 ```text
