@@ -1,4 +1,15 @@
 __pycache__/
-*.pyc
+*.py[cod]
 .ipynb_checkpoints/
 .paper-venv/
+.venv/
+venv/
+.parts/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.log
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
