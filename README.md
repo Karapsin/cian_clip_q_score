@@ -67,7 +67,16 @@ The economic analysis compares two specifications:
 
 ## Installation
 
-Create a Python environment and install the pipeline dependencies:
+With Conda or Mamba, create the environment from the repository root:
+
+```bash
+conda env create -f environment.yml
+conda activate cian-clip-q-score
+```
+
+`environment.yml` selects Python 3.13 and installs the pinned Python dependencies from `requirements.txt`.
+
+Alternatively, create a standard Python virtual environment:
 
 ```bash
 python -m venv .venv
