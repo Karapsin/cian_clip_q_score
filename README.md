@@ -82,12 +82,6 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-The export notebooks additionally use common analysis and plotting packages such as `geopandas`, `lifelines`, `matplotlib`, `seaborn`, `statsmodels`, `scikit-learn`, `scipy`, `patsy`, `shap`, and Jupyter. If they are not already installed, install them with:
-
-```bash
-pip install geopandas lifelines matplotlib seaborn statsmodels scikit-learn scipy patsy shap jupyter
-```
-
 Building `tables_and_figures.pdf` also requires a working XeLaTeX installation with `geometry`, `booktabs`, and `fontspec`, plus `fontconfig` and DejaVu Serif.
 
 ## Using the precomputed outputs
