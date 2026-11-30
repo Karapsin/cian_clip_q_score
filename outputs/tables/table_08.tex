@@ -1,0 +1,15 @@
+\begin{tabular}{lllllll}
+\toprule
+Actual class / summary & \multicolumn{3}{c}{Predicted class} & \multicolumn{3}{c}{Performance metrics} \\
+ & Interior & Exterior & Floor plan & Precision & Recall & F1-score \\
+\midrule
+Interior & 1,721 & 28 & 0 & 0.965 & 0.984 & 0.975 \\
+Exterior & 62 & 436 & 0 & 0.940 & 0.876 & 0.906 \\
+Floor plan & 0 & 0 & 67 & 1.000 & 1.000 & 1.000 \\
+\midrule
+Macro average &  &  &  & 0.968 & 0.953 & 0.960 \\
+Weighted average &  &  &  & 0.961 & 0.961 & 0.961 \\
+\bottomrule
+\end{tabular}
+
+\par\smallskip\noindent\makebox[\linewidth][c]{\begin{minipage}{0.43\linewidth}\footnotesize \textit{Note:} Class support (N): Interior = 1,749; Exterior = 498; Floor plan = 67; total N = 2,314; overall accuracy = 0.961.\end{minipage}}\par

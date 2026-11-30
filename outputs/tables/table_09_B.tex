@@ -1,0 +1,41 @@
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{@{}p{0.20\textwidth}p{0.74\textwidth}@{}}
+\caption{CLIP prompts used to score interior photos (recommended prompt set)}\label{tab:recommended-interior-clip-prompts}\\
+\toprule
+Score class & Prompt \\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename\ \thetable{} -- continued} \\
+\toprule
+Score class & Prompt \\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r}{Continued on next page} \\
+\endfoot
+\bottomrule
+\endlastfoot
+Positive & This is a photo of an apartment with premium finishes and designer furniture. \\
+Positive & An interior photo of a high-end apartment. \\
+Positive & A real estate listing photo of a modern designer apartment. \\
+Positive & A photo of a room in an elegant apartment. \\
+Positive & This is a photo of a premium apartment. \\
+Mid & A photo of a well-kept apartment interior. \\
+Mid & This is a photo of a simple but tidy apartment. \\
+Mid & This is a photo of a regular apartment. \\
+Mid & A real estate listing photo of an ordinary apartment. \\
+Mid & This is a photo of a clean apartment with an old-fashioned Soviet-era interior in good condition. \\
+Negative & This is a photo of an apartment with peeling paint and damaged walls. \\
+Negative & This is a photo of an apartment in poor condition needing renovation. \\
+Negative & An interior photo of a shabby apartment. \\
+Negative & A real estate listing photo of a poorly maintained apartment. \\
+Negative & This is a photo of a worn-out apartment. \\
+Unfinished & A photo of an unfinished apartment with bare concrete walls and no interior finishing. \\
+Unfinished & A photo of a new apartment sold without renovation, with a concrete floor and exposed pipes. \\
+Unfinished & A photo of an apartment under construction with block partitions and wiring on the floor. \\
+\end{longtable}
+\par\smallskip\noindent\footnotesize \textit{Note:} The Unfinished prompts define a fourth class. Photos with four-class softmax probability $p_{\mathrm{unfinished}} \geq 0.90$ are excluded from the interior polarity score; property-level mean $p_{\mathrm{unfinished}}$ is included separately in Variant B.
+
+\endgroup

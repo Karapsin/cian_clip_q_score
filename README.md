@@ -26,6 +26,7 @@ code/
   figures_and_tables/
     figures.ipynb                     # Generate figure PDFs
     tables.ipynb                      # Generate regression tables and numeric exports
+    export_prompt_tables.py           # Export the CLIP prompt tables from inputs/prompts.json
     build_exhibits_pdf.py             # Combine tables and figures into one PDF
     update_variant_report.py          # Build the HTML variant comparison report
   utils/
@@ -40,12 +41,12 @@ code/
 
 inputs/
   prompts.json                        # IEP, interior, exterior, and floor-plan prompts
-  datasets/                           # Listing, geography, and precomputed analysis data
+  datasets/                           # Listing, geography, validation, and analysis data
 
 outputs/
   clip_and_photo_stats/               # Classification, CLIP, and photo-quality scores
   figures/                            # Individual figure PDFs
-  tables/                             # LaTeX tables and numeric CSV exports
+  tables/                             # LaTeX tables, including validation and prompt tables
 
 tables_and_figures.pdf                # Combined paper exhibit
 requirements.txt
@@ -56,7 +57,7 @@ requirements.txt
 The image pipeline performs four stages:
 
 1. **Interior/exterior/plan classification** — classifies each photo as interior, exterior view, street/common-area, or floor plan.
-2. **Interior quality scoring** — produces low-, medium-, and high-quality CLIP similarities and a probability associated with unfinished interiors.
+2. **Interior quality scoring** — compares interior images with positive, mid, and negative quality prompts, as well as an unfinished-interior prompt set.
 3. **Technical image-quality metrics** — records dimensions, resolution, brightness, sharpness, clarity, and BRISQUE.
 4. **Exterior and floor-plan quality scoring** — measures low-to-high quality for exterior images and floor plans.
 
@@ -64,6 +65,8 @@ The economic analysis compares two specifications:
 
 - **A. Interior photos only:** interior Q-score and the count of interior photos.
 - **B. All CLIP features:** interior, exterior, and floor-plan Q-scores, unfinished-interior probability, and a cross-type photo count.
+
+For the interior score, images with an unfinished probability of at least 0.90 are excluded from the polarity score. The property-level mean unfinished probability is included separately in specification B.
 
 ## Installation
 
@@ -91,7 +94,7 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Building `tables_and_figures.pdf` also requires a working XeLaTeX installation with `geometry`, `booktabs`, and `fontspec`, plus `fontconfig` and DejaVu Serif.
+Building `tables_and_figures.pdf` also requires a working XeLaTeX installation with `geometry`, `booktabs`, `fontspec`, and `longtable`, plus `fontconfig` and DejaVu Serif.
 
 ## Using the precomputed outputs
 
@@ -104,11 +107,16 @@ jupyter notebook code/figures_and_tables/tables.ipynb
 
 Run the cells in order to refresh the outputs under `outputs/`. The notebooks read the processed data already included in `inputs/datasets/` and `outputs/clip_and_photo_stats/`.
 
-Build the combined PDF after refreshing the notebooks:
+The exhibit set includes Figure A.3, which breaks down listing photos by category, and Table 8, which compares CLIP photo-type predictions with the manually labeled validation sample in `inputs/datasets/labeled_validation_dataset.parquet`.
+
+Generate the prompt tables from `inputs/prompts.json`, then build the combined PDF:
 
 ```bash
+python code/figures_and_tables/export_prompt_tables.py
 python code/figures_and_tables/build_exhibits_pdf.py
 ```
+
+The prompt tables are Table 9A (old interior scoring prompts), Table 9B (recommended interior scoring prompts, with a note on unfinished images), and Table 10 (photo classification prompts). The PDF builder includes these tables alongside the notebook-generated exhibits.
 
 Build the HTML comparison report for variants A and B:
 
@@ -152,8 +160,11 @@ The script also accepts `--offers-only`, `--archived-stats-dir`, `--ssh-config`,
 ## Data and scoring details
 
 - Listing and geography inputs are stored as Parquet files under `inputs/datasets/`.
+- The manually labeled photo-type validation sample is `inputs/datasets/labeled_validation_dataset.parquet`; Table 8 reports its classification performance.
 - `listing_photo_offers.parquet` maps each property to the photo offer represented in the source listing links.
+- The text prompts used for interior scoring and photo classification are in `inputs/prompts.json`; the prompt-table exporter reproduces the corresponding LaTeX tables.
 - Scores are prompt-based CLIP similarities rather than labels produced by a new or fine-tuned model.
+- Interior scoring treats unfinished as a fourth prompt class. Its four-class softmax probability flags photos at the 0.90 threshold; flagged photos are omitted from interior polarity, while the property-level mean probability is a separate feature in specification B.
 - The quality-adjusted listing scores use residuals from regressions of raw photo scores on technical image characteristics, pooled separately by market.
 - Model fittings and shared-sample comparisons are reproducible by rerunning the notebooks from the shipped data.
 

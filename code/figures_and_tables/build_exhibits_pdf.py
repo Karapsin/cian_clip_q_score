@@ -1,13 +1,15 @@
 """Build the tables-and-figures PDF from the notebook exports.
 
-Requires XeLaTeX with geometry, booktabs, and fontspec, plus fontconfig and
-DejaVu Serif. Run the figures and tables notebooks to refresh the exports.
+Requires XeLaTeX with geometry, booktabs, fontspec, and longtable, plus
+fontconfig and DejaVu Serif. Run the figures and tables notebooks and
+export_prompt_tables.py to refresh the exports.
 """
 
 import argparse
 from dataclasses import dataclass
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +30,11 @@ A4 = (595.28, 841.89)
 MARGIN = 28
 TABLE_GAP = 18
 MIN_PAIR_SCALE = 0.90
+PROMPT_TABLES = [
+    ("9A", 8, "CLIP prompts used to score interior photos (old prompt set)", "table_09_A.tex"),
+    ("9B", 8, "CLIP prompts used to score interior photos (recommended prompt set)", "table_09_B.tex"),
+    ("10", 9, "CLIP prompts used to classify listing photos", "table_10.tex"),
+]
 
 TABLE_PREAMBLE = r"""
 \documentclass[11pt]{article}
@@ -47,6 +54,15 @@ TABLE_PREAMBLE = r"""
   \end{center}
   \clearpage
 }
+\begin{document}
+"""
+
+PROMPT_TABLE_PREAMBLE = r"""
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=18mm]{geometry}
+\usepackage{booktabs,fontspec,longtable}
+\setmainfont{DejaVu Serif}
+\pagestyle{empty}
 \begin{document}
 """
 
@@ -70,9 +86,12 @@ def table_groups(directory):
     groups = []
     for number, name in TABLE_TITLES.items():
         group = []
-        for variant in TABLE_VARIANTS[number]:
-            title = f"Table {number_label(number)}{variant}. {name} — {VARIANT_TITLES[variant]}"
-            group.append((title, directory / f"table_{number}_{variant}.tex"))
+        for variant in TABLE_VARIANTS.get(number, ("",)):
+            suffix = f"_{variant}" if variant else ""
+            title = f"Table {number_label(number)}{variant}. {name}"
+            if variant:
+                title += f" — {VARIANT_TITLES[variant]}"
+            group.append((title, directory / f"table_{number}{suffix}.tex"))
         groups.append(group)
     groups.append([("Table S.1. Shared-sample asking-price models", directory / "table_price_shared.tex")])
     groups.append([("Table S.2. Shared-sample ad-closure models", directory / "table_duration_shared.tex")])
@@ -98,6 +117,36 @@ def typeset_tables(groups, workspace):
     if warnings:
         raise RuntimeError("\n".join(warnings))
     return workspace / "tables.pdf"
+
+
+def typeset_prompt_tables(project, workspace):
+    directory = project / "outputs" / "tables"
+    source = [PROMPT_TABLE_PREAMBLE]
+    for number, counter, _, filename in PROMPT_TABLES:
+        path = directory / filename
+        shutil.copyfile(path, workspace / filename)
+        source.append(r"\setcounter{table}{" + str(counter) + "}")
+        source.append(r"\renewcommand{\thetable}{" + number + "}")
+        source.append(r"\input{" + filename + "}")
+        source.append(r"\clearpage")
+    source.append(r"\end{document}")
+    (workspace / "prompt_tables.tex").write_text("\n".join(source), encoding="utf-8")
+    result = None
+    for _ in range(2):
+        result = subprocess.run(
+            ["xelatex", "-interaction=nonstopmode", "-halt-on-error", "prompt_tables.tex"],
+            cwd=workspace, env={**os.environ, "TEXMFVAR": str(workspace / "texmf-var")},
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+        )
+        if result.returncode:
+            raise RuntimeError(result.stdout)
+    warnings = [
+        line for line in result.stdout.splitlines()
+        if line.startswith(("Missing character:", "Overfull "))
+    ]
+    if warnings:
+        raise RuntimeError("\n".join(warnings))
+    return workspace / "prompt_tables.pdf"
 
 
 def table_bounds(page):
@@ -165,6 +214,23 @@ def append_tables(document, typeset, groups, outline):
             append_table_sheet(document, typeset, tables, layout, outline)
 
 
+def append_prompt_tables(document, typeset, outline):
+    first_page = len(document)
+    for number, _, title, _ in PROMPT_TABLES:
+        normalized_title = " ".join(title.split())
+        page_index = next(
+            (
+                index for index, page in enumerate(typeset)
+                if normalized_title in " ".join(re.sub(r"-\s+", "", page.get_text()).split())
+            ),
+            None,
+        )
+        if page_index is None:
+            raise ValueError(f"Could not find prompt table caption: {title}")
+        outline.append([2, f"Table {number}. {title}", first_page + page_index + 1])
+    document.insert_pdf(typeset)
+
+
 def append_untitled_figure(document, figure, title):
     image = figure[0].rect
     width, height = A4[::-1] if image.width >= image.height else A4
@@ -204,6 +270,8 @@ def build_pdf(project, output):
         outline = [[1, "Tables", 1]]
         with pymupdf.open(typeset_tables(groups, workspace)) as typeset:
             append_tables(document, typeset, groups, outline)
+        with pymupdf.open(typeset_prompt_tables(project, workspace)) as typeset:
+            append_prompt_tables(document, typeset, outline)
         table_sheets = len(document)
         outline.append([1, "Figures", table_sheets + 1])
         append_figures(document, project / "outputs" / "figures", outline)

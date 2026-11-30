@@ -23,6 +23,7 @@ FIGURE_TITLES = {
     "17": "Proportional hazards model",
     "A1": "LLaMA4 and CLIP score distributions",
     "A2": "Asking prices by construction decade",
+    "A3": "Listing photos by category",
 }
 TABLE_TITLES = {
     "02": "Listing characteristics",
@@ -31,9 +32,12 @@ TABLE_TITLES = {
     "05": "Hedonic regression",
     "06": "Histogram gradient boosting",
     "07": "Time on the market",
+    "08": "Validation of photo-type classification",
 }
-FIGURE_VARIANTS = {number: tuple(VARIANT_TITLES) for number in FIGURE_TITLES if number not in ("02", "A2")}
-TABLE_VARIANTS = {number: tuple(VARIANT_TITLES) for number in TABLE_TITLES}
+FIGURE_VARIANTS = {
+    number: tuple(VARIANT_TITLES) for number in FIGURE_TITLES if number not in ("02", "A2", "A3")
+}
+TABLE_VARIANTS = {number: tuple(VARIANT_TITLES) for number in TABLE_TITLES if number != "08"}
 TABLE_VARIANTS["04"] = ("B",)
 
 
