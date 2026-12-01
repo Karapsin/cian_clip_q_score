@@ -283,17 +283,26 @@ def export_variant_figures(directory, inputs, listings, photos, quality_models):
                     panel.suptitle(SCORES[feature].raw_label, fontsize=11)
                     build(panel, feature)
             save_variant_figure(directory, number, variant, figure)
-            if number == "08" and variant == "A":
+            if number == "08":
                 subfigures = [
                     ("a", [], True),
                     ("b", [room_labels[0]], False),
                     ("c", [room_labels[1]], False),
                 ]
                 for suffix, attributes, show_area in subfigures:
-                    figure = plt.figure(figsize=(8, 3.2), layout="constrained")
-                    listing_categories(
-                        figure, data, SCORES[features[0]], attributes, show_area=show_area,
-                    )
+                    if len(features) == 1:
+                        figure = plt.figure(figsize=(8, 3.2), layout="constrained")
+                        listing_categories(
+                            figure, data, SCORES[features[0]], attributes, show_area=show_area,
+                        )
+                    else:
+                        figure = plt.figure(figsize=(16, 6.4), layout="constrained")
+                        panels = figure.subfigures(2, 2, wspace=0.04, hspace=0.04)
+                        for panel, feature in zip(panels.flat, features, strict=True):
+                            panel.suptitle(SCORES[feature].raw_label, fontsize=11)
+                            listing_categories(
+                                panel, data, SCORES[feature], attributes, show_area=show_area,
+                            )
                     save_variant_figure(directory, f"08{suffix}", variant, figure)
 
         for number, builder, size in [
