@@ -24,6 +24,7 @@ FIGURE_TITLES = {
     "A1": "LLaMA4 and CLIP score distributions",
     "A2": "Asking prices by construction decade",
     "A3": "Listing photos by category",
+    "A4": "Shapley contributions to held-out test MAE",
 }
 TABLE_TITLES = {
     "02": "Listing characteristics",

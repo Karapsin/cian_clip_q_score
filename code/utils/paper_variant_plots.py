@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 from sklearn.inspection import partial_dependence
-from sklearn.metrics import mean_squared_error
+from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 from .paper_data import MARKETS, load_llama_scores
 from .paper_models import (
@@ -183,7 +183,7 @@ def calculate_loss_shapley_values(
     return values
 
 
-def plot_loss_shapley_rows(fig, values, features, model_rows):
+def plot_loss_shapley_rows(fig, values, features, model_rows, *, loss_name="loss"):
     axes = fig.subplots(len(model_rows), 2, squeeze=False)
     for column, (market, title) in enumerate(MARKETS.items()):
         for row, model_row in enumerate(model_rows):
@@ -193,7 +193,7 @@ def plot_loss_shapley_rows(fig, values, features, model_rows):
             sorted_contributions = contributions.loc[keep].sort_values().rename(index=FEATURE_LABELS)
             ax.barh(sorted_contributions.index, sorted_contributions.to_numpy(), color=color)
             ax.axvline(0, color="black", linewidth=0.8)
-            ax.set(title=f"{title} · {model}", xlabel="Contribution to test loss reduction")
+            ax.set(title=f"{title} · {model}", xlabel=f"Contribution to test {loss_name} reduction")
             ax.grid(axis="x", linestyle=":", alpha=0.7)
             ax.set_axisbelow(True)
 
@@ -205,10 +205,11 @@ def loss_shapley_figure(
     contributions=None,
     *,
     loss_fn: Callable[[np.ndarray, np.ndarray], float] = mean_squared_error,
+    loss_name: str = "loss",
 ):
     if contributions is None:
         contributions = calculate_loss_shapley_values(fits, features, loss_fn=loss_fn)
-    plot_loss_shapley_rows(fig, contributions, features, (0, 1))
+    plot_loss_shapley_rows(fig, contributions, features, (0, 1), loss_name=loss_name)
 
 
 def kaplan_meier(fig, fits, feature):
@@ -363,6 +364,11 @@ def export_variant_figures(
             figure = plt.figure(figsize=(10, 3.5), layout="constrained")
             plot_loss_shapley_rows(figure, contributions, features, (model_row,))
             save_variant_figure(directory, f"15{suffix}", variant, figure)
+
+        mae_contributions = calculate_loss_shapley_values(fits, features, loss_fn=mean_absolute_error)
+        figure = plt.figure(figsize=(10, 7), layout="constrained")
+        loss_shapley_figure(figure, fits, features, mae_contributions, loss_name="MAE")
+        save_variant_figure(directory, "A4", variant, figure)
 
         for number, builder, size in [
             ("17", cox_figure, (10, 2.65 * (len(features) + 1))),
