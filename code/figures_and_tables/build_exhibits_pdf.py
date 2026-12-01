@@ -62,12 +62,12 @@ FIGURE_PART_TITLES = {
     },
     "15": {
         "A": {
-            "a": "SHAP feature importance from linear regression",
-            "b": "SHAP feature importance from gradient boosting",
+            "a": "Held-out loss Shapley contributions from linear regression",
+            "b": "Held-out loss Shapley contributions from gradient boosting",
         },
         "B": {
-            "a": "SHAP feature importance from linear regression",
-            "b": "SHAP feature importance from gradient boosting",
+            "a": "Held-out loss Shapley contributions from linear regression",
+            "b": "Held-out loss Shapley contributions from gradient boosting",
         },
     },
 }

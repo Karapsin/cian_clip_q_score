@@ -14,7 +14,6 @@ PyMuPDF==1.26.6
 pyarrow==26.0.1
 scipy==1.16.0
 seaborn==0.13.2
-shap==0.51.0
 scikit-image==0.26.0
 scikit-learn==1.7.0
 statsmodels==0.14.5

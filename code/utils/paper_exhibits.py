@@ -18,7 +18,7 @@ FIGURE_TITLES = {
     "12": "CLIP scores by Moscow district",
     "13": "Asking prices and CLIP scores",
     "14": "Partial dependence of asking price on CLIP scores",
-    "15": "SHAP feature importance",
+    "15": "Shapley contributions to held-out test loss",
     "16": "Kaplan–Meier curves by score quartile",
     "17": "Proportional hazards model",
     "A1": "LLaMA4 and CLIP score distributions",

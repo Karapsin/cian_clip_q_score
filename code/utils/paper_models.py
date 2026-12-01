@@ -1,18 +1,20 @@
 """Price models using the paper's listing controls and selected photo scores."""
 
+from collections.abc import Callable
+
 import numpy as np
 import pandas as pd
-import shap
 import statsmodels.api as sm
 from patsy import build_design_matrices, dmatrices
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import LinearRegression
-from sklearn.metrics import r2_score, root_mean_squared_error
+from sklearn.metrics import mean_squared_error, r2_score, root_mean_squared_error
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder
 
 SEED = 108
+LOSS_SHAP_PERMUTATIONS = 128
 PRICE_SCALE = {"long_rent": 1e3, "sale_secondary": 1e6}
 PRICE_UNITS = {"long_rent": "thousand rubles", "sale_secondary": "million rubles"}
 
@@ -131,8 +133,58 @@ def polynomial_feature_names(_transformer, input_features):
     return [f"{name}_{power}" for power in (1, 2) for name in input_features]
 
 
-def linear_shap(train: pd.DataFrame, test: pd.DataFrame, market: str, photo_features=PHOTO_FEATURES) -> pd.Series:
-    # Figure 15 fits its own linear model using the same controls as boosting.
+def loss_shapley_values(
+    predict: Callable[[pd.DataFrame], np.ndarray],
+    train: pd.DataFrame,
+    test: pd.DataFrame,
+    columns: list[str],
+    *,
+    loss_fn: Callable[[np.ndarray, np.ndarray], float] = mean_squared_error,
+) -> pd.Series:
+    """Approximate Shapley values for v(S) = -loss_fn(y_test, predictions).
+
+    Players are the original feature columns. Missing numeric and categorical
+    features are replaced with their training median and mode, respectively;
+    positive values indicate lower held-out loss.
+    """
+    reference = test[columns].copy()
+    for column in columns:
+        if column in CATEGORICAL_FEATURES:
+            reference[column] = train[column].mode().iloc[0]
+        else:
+            reference[column] = train[column].median()
+
+    target = test["log_price"].to_numpy()
+
+    def utility(data: pd.DataFrame) -> float:
+        predictions = np.asarray(predict(data)).reshape(-1)
+        if predictions.shape != target.shape:
+            raise ValueError("Prediction count must match the held-out target count.")
+        loss = float(loss_fn(target, predictions))
+        if not np.isfinite(loss):
+            raise ValueError("The loss function must return a finite scalar.")
+        return -loss
+
+    contributions = pd.Series(0.0, index=columns)
+    rng = np.random.default_rng(SEED)
+    for _ in range(LOSS_SHAP_PERMUTATIONS):
+        coalition = reference.copy()
+        previous_value = utility(coalition)
+        for column in rng.permutation(columns):
+            coalition[column] = test[column]
+            updated_value = utility(coalition)
+            contributions[column] += updated_value - previous_value
+            previous_value = updated_value
+    return contributions / LOSS_SHAP_PERMUTATIONS
+
+
+def linear_loss_shapley(
+    train: pd.DataFrame,
+    test: pd.DataFrame,
+    photo_features=PHOTO_FEATURES,
+    *,
+    loss_fn: Callable[[np.ndarray, np.ndarray], float] = mean_squared_error,
+) -> pd.Series:
     columns = [*LISTING_FEATURES, *photo_features]
     polynomial = ["totalArea", "age"]
     linear = [name for name in [*NUMERICAL_FEATURES, *photo_features] if name not in polynomial]
@@ -142,22 +194,24 @@ def linear_shap(train: pd.DataFrame, test: pd.DataFrame, market: str, photo_feat
         ("linear", "passthrough", linear),
     ])
     train_design = preprocessor.fit_transform(boost_features(train, columns))
-    test_design = preprocessor.transform(boost_features(test, columns))
     model = LinearRegression().fit(train_design, train["log_price"])
-    background_size = {"long_rent": 12708, "sale_secondary": 8812}[market]
-    masker = shap.maskers.Independent(train_design, max_samples=background_size)
-    effects = shap.LinearExplainer(model, masker=masker)(test_design).values
 
-    contributions = {}
-    for index, name in enumerate(preprocessor.get_feature_names_out()):
-        transformer, feature = name.split("__", 1)
-        if transformer in ("cat", "poly"):
-            feature = feature.rsplit("_", 1)[0]
-        contributions[feature] = contributions.get(feature, 0) + effects[:, index]
-    return pd.DataFrame(contributions).abs().mean()
+    def predict(data: pd.DataFrame) -> np.ndarray:
+        design = preprocessor.transform(boost_features(data, columns))
+        return model.predict(design)
+
+    return loss_shapley_values(predict, train, test, columns, loss_fn=loss_fn)
 
 
-def boosting_shap(model, test: pd.DataFrame, columns: list[str]) -> pd.Series:
-    observed = boost_features(test, columns).to_numpy()
-    values = shap.TreeExplainer(model=model)(observed).values
-    return pd.Series(np.abs(values).mean(axis=0), index=columns)
+def boosting_loss_shapley(
+    model,
+    train: pd.DataFrame,
+    test: pd.DataFrame,
+    columns: list[str],
+    *,
+    loss_fn: Callable[[np.ndarray, np.ndarray], float] = mean_squared_error,
+) -> pd.Series:
+    def predict(data: pd.DataFrame) -> np.ndarray:
+        return model.predict(boost_features(data, columns).to_numpy())
+
+    return loss_shapley_values(predict, train, test, columns, loss_fn=loss_fn)

@@ -1,13 +1,19 @@
 """Figures for the alternate photo-score specifications."""
 
+from collections.abc import Callable
+
 import geopandas as gpd
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 from sklearn.inspection import partial_dependence
+from sklearn.metrics import mean_squared_error
 
 from .paper_data import MARKETS, load_llama_scores
-from .paper_models import FEATURE_LABELS, PRICE_SCALE, PRICE_UNITS, SEED, boost_features, boosting_shap, linear_shap, ols_features
+from .paper_models import (
+    FEATURE_LABELS, PRICE_SCALE, PRICE_UNITS, SEED, boost_features, boosting_loss_shapley,
+    linear_loss_shapley, ols_features,
+)
 from .paper_plots import add_basemap, plot_categories
 from .paper_variants import SCORES, VARIANTS, fit_variant, photo_responses, quartile_curves
 
@@ -158,35 +164,51 @@ def price_dependence(fig, fits, feature):
         ax.grid(linestyle=":", alpha=0.7)
 
 
-def calculate_shap_values(fits, features):
+def calculate_loss_shapley_values(
+    fits,
+    features,
+    *,
+    loss_fn: Callable[[np.ndarray, np.ndarray], float] = mean_squared_error,
+):
     values = {}
     for market, fit in fits.items():
         values[market] = [
-            (linear_shap(fit.train, fit.test, market, features), "Linear regression", "darkorange"),
-            (boosting_shap(fit.price["hgb"], fit.test, fit.price["features"]),
+            (linear_loss_shapley(fit.train, fit.test, features, loss_fn=loss_fn),
+             "Linear regression", "darkorange"),
+            (boosting_loss_shapley(
+                fit.price["hgb"], fit.train, fit.test, fit.price["features"], loss_fn=loss_fn,
+            ),
              "Gradient boosting", "#e90049"),
         ]
     return values
 
 
-def plot_shap_rows(fig, values, features, model_rows):
+def plot_loss_shapley_rows(fig, values, features, model_rows):
     axes = fig.subplots(len(model_rows), 2, squeeze=False)
     for column, (market, title) in enumerate(MARKETS.items()):
         for row, model_row in enumerate(model_rows):
-            importance, model, color = values[market][model_row]
+            contributions, model, color = values[market][model_row]
             ax = axes[row, column]
-            keep = importance.nlargest(8).index.union(features, sort=False)
-            sorted_importance = importance.loc[keep].sort_values().rename(index=FEATURE_LABELS)
-            ax.barh(sorted_importance.index, sorted_importance.to_numpy(), color=color)
-            ax.set(title=f"{title} · {model}", xlabel="Mean absolute SHAP value")
+            keep = contributions.abs().nlargest(8).index.union(features, sort=False)
+            sorted_contributions = contributions.loc[keep].sort_values().rename(index=FEATURE_LABELS)
+            ax.barh(sorted_contributions.index, sorted_contributions.to_numpy(), color=color)
+            ax.axvline(0, color="black", linewidth=0.8)
+            ax.set(title=f"{title} · {model}", xlabel="Contribution to test loss reduction")
             ax.grid(axis="x", linestyle=":", alpha=0.7)
             ax.set_axisbelow(True)
 
 
-def shap_figure(fig, fits, features, shap_values=None):
-    if shap_values is None:
-        shap_values = calculate_shap_values(fits, features)
-    plot_shap_rows(fig, shap_values, features, (0, 1))
+def loss_shapley_figure(
+    fig,
+    fits,
+    features,
+    contributions=None,
+    *,
+    loss_fn: Callable[[np.ndarray, np.ndarray], float] = mean_squared_error,
+):
+    if contributions is None:
+        contributions = calculate_loss_shapley_values(fits, features, loss_fn=loss_fn)
+    plot_loss_shapley_rows(fig, contributions, features, (0, 1))
 
 
 def kaplan_meier(fig, fits, feature):
@@ -253,7 +275,15 @@ def save_variant_figure(directory, number, variant, figure):
     plt.close(figure)
 
 
-def export_variant_figures(directory, inputs, listings, photos, quality_models):
+def export_variant_figures(
+    directory,
+    inputs,
+    listings,
+    photos,
+    quality_models,
+    *,
+    loss_fn: Callable[[np.ndarray, np.ndarray], float] = mean_squared_error,
+):
     directory.mkdir(parents=True, exist_ok=True)
     districts = gpd.read_parquet(inputs / "moscow_administrative_districts.parquet", columns=["raion_rus", "geometry"])
     districts = districts.dissolve(by="raion_rus", as_index=False)
@@ -325,13 +355,13 @@ def export_variant_figures(directory, inputs, listings, photos, quality_models):
                             )
                     save_variant_figure(directory, f"08{suffix}", variant, figure)
 
-        shap_values = calculate_shap_values(fits, features)
+        contributions = calculate_loss_shapley_values(fits, features, loss_fn=loss_fn)
         figure = plt.figure(figsize=(10, 7), layout="constrained")
-        shap_figure(figure, fits, features, shap_values)
+        loss_shapley_figure(figure, fits, features, contributions)
         save_variant_figure(directory, "15", variant, figure)
         for suffix, model_row in (("a", 0), ("b", 1)):
             figure = plt.figure(figsize=(10, 3.5), layout="constrained")
-            plot_shap_rows(figure, shap_values, features, (model_row,))
+            plot_loss_shapley_rows(figure, contributions, features, (model_row,))
             save_variant_figure(directory, f"15{suffix}", variant, figure)
 
         for number, builder, size in [
