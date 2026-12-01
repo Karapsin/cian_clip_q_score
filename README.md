@@ -45,7 +45,7 @@ inputs/
 
 outputs/
   clip_and_photo_stats/               # Classification, CLIP, and photo-quality scores
-  figures/                            # Individual figure PDFs
+  figures/                            # Untitled figures and titled _with_title.pdf companions
   tables/                             # LaTeX tables, including validation and prompt tables
 
 tables_and_figures.pdf                # Combined paper exhibit
@@ -115,6 +115,8 @@ Generate the prompt tables from `inputs/prompts.json`, then build the combined P
 python code/figures_and_tables/export_prompt_tables.py
 python code/figures_and_tables/build_exhibits_pdf.py
 ```
+
+Individual PDFs in `outputs/figures/` have no overall figure title. The PDF builder saves a matching `_with_title.pdf` version for each figure and uses those titled versions in `tables_and_figures.pdf`.
 
 The prompt tables are Table 9A (old interior scoring prompts), Table 9B (recommended interior scoring prompts, with a note on unfinished images), and Table 10 (photo classification prompts). The PDF builder includes these tables alongside the notebook-generated exhibits.
 

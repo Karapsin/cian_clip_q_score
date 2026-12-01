@@ -231,7 +231,7 @@ def append_prompt_tables(document, typeset, outline):
     document.insert_pdf(typeset)
 
 
-def append_untitled_figure(document, figure, title):
+def append_titled_figure(document, figure, title):
     image = figure[0].rect
     width, height = A4[::-1] if image.width >= image.height else A4
     page = document.new_page(width=width, height=height)
@@ -246,6 +246,12 @@ def append_untitled_figure(document, figure, title):
     page.show_pdf_page(pymupdf.Rect(25, 53, width - 25, height - 25), figure, 0)
 
 
+def save_titled_figure(figure, title, output):
+    with pymupdf.open() as titled:
+        append_titled_figure(titled, figure, title)
+        titled.save(output, deflate=True, garbage=4)
+
+
 def append_figures(document, directory, outline):
     for number, name in FIGURE_TITLES.items():
         for variant in FIGURE_VARIANTS.get(number, ("",)):
@@ -256,11 +262,13 @@ def append_figures(document, directory, outline):
             with pymupdf.open(path) as figure:
                 if len(figure) != 1:
                     raise ValueError(f"Expected one page in {path}")
+                titled_path = directory / f"figure_{number}{suffix}_with_title.pdf"
+                save_titled_figure(figure, title, titled_path)
+            with pymupdf.open(titled_path) as titled:
+                if len(titled) != 1:
+                    raise ValueError(f"Expected one titled page in {titled_path}")
                 outline.append([2, title, len(document) + 1])
-                if variant or figure[0].search_for(title):
-                    document.insert_pdf(figure)
-                else:
-                    append_untitled_figure(document, figure, title)
+                document.insert_pdf(titled)
 
 
 def build_pdf(project, output):

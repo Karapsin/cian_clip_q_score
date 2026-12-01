@@ -9,7 +9,6 @@ from patsy import dmatrices
 import statsmodels.api as sm
 
 from .paper_data import MARKETS
-from .paper_exhibits import FIGURE_TITLES, number_label
 from .paper_models import GEO_TERMS, UNIT_TERMS, price_split, remove_unused_categories
 from .paper_plots import save_figure
 from .paper_variants import VARIANTS, listings_for_variant
@@ -84,8 +83,6 @@ def export_decade_figure(directory, listings):
     }):
         figure, axes = plt.subplots(1, 2, figsize=(10.2, 4.25), sharey=True)
         figure.subplots_adjust(left=0.09, right=0.976, bottom=0.16, top=0.71, wspace=0.14)
-        title = f"Figure {number_label(number)}. {FIGURE_TITLES[number]}"
-        figure.text(0.09, 0.95, title, fontsize=15, fontweight="bold", va="top")
         figure.text(
             0.09, 0.876, "Interior-photo sample · Relative to the 2000s · 95% confidence intervals",
             fontsize=8.7, color="#425468", va="top",
