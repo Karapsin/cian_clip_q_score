@@ -117,7 +117,6 @@ def districts_figure(fig, data, score, districts, assets):
         ax.set_title(title)
         ax.set_axis_off()
     fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap="RdYlGn"), ax=axes, label=score.raw_label, shrink=0.6)
-    fig.text(0.5, 0.02, "© OpenStreetMap contributors · © CARTO", ha="center", size=7)
 
 
 def asking_prices(fig, data, feature):
