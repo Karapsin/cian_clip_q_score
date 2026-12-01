@@ -35,16 +35,30 @@ PROMPT_TABLES = [
     ("9B", 8, "CLIP prompts used to score interior photos (recommended prompt set)", "table_09_B.tex"),
     ("10", 9, "CLIP prompts used to classify listing photos", "table_10.tex"),
 ]
-FIGURE_08_PART_TITLES = {
-    "A": {
-        "a": "Interior polarity by total area and number of rooms",
-        "b": "Interior polarity by number of rooms",
-        "c": "Interior polarity by number of bathrooms",
+FIGURE_PART_TITLES = {
+    "08": {
+        "A": {
+            "a": "Interior polarity by total area and number of rooms",
+            "b": "Interior polarity by number of rooms",
+            "c": "Interior polarity by number of bathrooms",
+        },
+        "B": {
+            "a": "Property scores by total area and number of rooms",
+            "b": "Property scores by number of rooms",
+            "c": "Property scores by number of bathrooms",
+        },
     },
-    "B": {
-        "a": "Property scores by total area and number of rooms",
-        "b": "Property scores by number of rooms",
-        "c": "Property scores by number of bathrooms",
+    "09": {
+        "A": {
+            "a": "Interior polarity by floor",
+            "b": "Interior polarity by ceiling height",
+            "c": "Interior polarity by repair type",
+        },
+        "B": {
+            "a": "Property scores by floor",
+            "b": "Property scores by ceiling height",
+            "c": "Property scores by repair type",
+        },
     },
 }
 
@@ -276,12 +290,13 @@ def append_figures(document, directory, outline):
                     raise ValueError(f"Expected one page in {path}")
                 titled_path = directory / f"figure_{number}{suffix}_with_title.pdf"
                 save_titled_figure(figure, title, titled_path)
-                if number == "08":
-                    for part, subtitle in FIGURE_08_PART_TITLES[variant].items():
-                        part_suffix = f"08{part}_{variant}"
+                if number in FIGURE_PART_TITLES:
+                    for part, subtitle in FIGURE_PART_TITLES[number][variant].items():
+                        part_suffix = f"{number}{part}_{variant}"
                         part_path = directory / f"figure_{part_suffix}.pdf"
                         part_title = (
-                            f"Figure 8{variant}({part}). {subtitle} · {VARIANT_TITLES[variant]}"
+                            f"Figure {number_label(number)}{variant}({part}). "
+                            f"{subtitle} · {VARIANT_TITLES[variant]}"
                         )
                         with pymupdf.open(part_path) as part_figure:
                             if len(part_figure) != 1:
