@@ -158,22 +158,35 @@ def price_dependence(fig, fits, feature):
         ax.grid(linestyle=":", alpha=0.7)
 
 
-def shap_figure(fig, fits, features):
-    axes = fig.subplots(2, 2)
+def calculate_shap_values(fits, features):
+    values = {}
+    for market, fit in fits.items():
+        values[market] = [
+            (linear_shap(fit.train, fit.test, market, features), "Linear regression", "darkorange"),
+            (boosting_shap(fit.price["hgb"], fit.test, fit.price["features"]),
+             "Gradient boosting", "#e90049"),
+        ]
+    return values
+
+
+def plot_shap_rows(fig, values, features, model_rows):
+    axes = fig.subplots(len(model_rows), 2, squeeze=False)
     for column, (market, title) in enumerate(MARKETS.items()):
-        fit = fits[market]
-        linear = linear_shap(fit.train, fit.test, market, features)
-        boosted = boosting_shap(fit.price["hgb"], fit.test, fit.price["features"])
-        for row, (importance, model, color) in enumerate([
-            (linear, "Linear regression", "darkorange"), (boosted, "Gradient boosting", "#e90049"),
-        ]):
+        for row, model_row in enumerate(model_rows):
+            importance, model, color = values[market][model_row]
             ax = axes[row, column]
             keep = importance.nlargest(8).index.union(features, sort=False)
-            values = importance.loc[keep].sort_values().rename(index=FEATURE_LABELS)
-            ax.barh(values.index, values.to_numpy(), color=color)
+            sorted_importance = importance.loc[keep].sort_values().rename(index=FEATURE_LABELS)
+            ax.barh(sorted_importance.index, sorted_importance.to_numpy(), color=color)
             ax.set(title=f"{title} · {model}", xlabel="Mean absolute SHAP value")
             ax.grid(axis="x", linestyle=":", alpha=0.7)
             ax.set_axisbelow(True)
+
+
+def shap_figure(fig, fits, features, shap_values=None):
+    if shap_values is None:
+        shap_values = calculate_shap_values(fits, features)
+    plot_shap_rows(fig, shap_values, features, (0, 1))
 
 
 def kaplan_meier(fig, fits, feature):
@@ -312,8 +325,16 @@ def export_variant_figures(directory, inputs, listings, photos, quality_models):
                             )
                     save_variant_figure(directory, f"08{suffix}", variant, figure)
 
+        shap_values = calculate_shap_values(fits, features)
+        figure = plt.figure(figsize=(10, 7), layout="constrained")
+        shap_figure(figure, fits, features, shap_values)
+        save_variant_figure(directory, "15", variant, figure)
+        for suffix, model_row in (("a", 0), ("b", 1)):
+            figure = plt.figure(figsize=(10, 3.5), layout="constrained")
+            plot_shap_rows(figure, shap_values, features, (model_row,))
+            save_variant_figure(directory, f"15{suffix}", variant, figure)
+
         for number, builder, size in [
-            ("15", shap_figure, (10, 7)),
             ("17", cox_figure, (10, 2.65 * (len(features) + 1))),
             ("A1", distributions, (8, 2.5 * (len(features) + 1))),
         ]:

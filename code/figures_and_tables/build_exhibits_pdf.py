@@ -60,6 +60,16 @@ FIGURE_PART_TITLES = {
             "c": "Property scores by repair type",
         },
     },
+    "15": {
+        "A": {
+            "a": "SHAP feature importance from linear regression",
+            "b": "SHAP feature importance from gradient boosting",
+        },
+        "B": {
+            "a": "SHAP feature importance from linear regression",
+            "b": "SHAP feature importance from gradient boosting",
+        },
+    },
 }
 
 TABLE_PREAMBLE = r"""
