@@ -62,7 +62,7 @@ def llama_agreement(fig, paired, score):
         sns.regplot(data=data, x=score.raw_listing_value, y="average_luxury_score", ax=ax,
                     scatter_kws=SCATTER, line_kws={"color": "red"}, seed=SEED)
         ax.set(title=f"{title} (n={len(data):,}, r={correlation:.3f})", xlabel=score.raw_label,
-               ylabel="Archived LLaMA4 luxury rating" if ax is axes[0] else "")
+               ylabel="LLaMA4 luxury rating" if ax is axes[0] else "")
         ax.grid(linestyle=":", alpha=0.7)
 
 
@@ -215,7 +215,7 @@ def cox_figure(fig, fits, features):
 
 def distributions(fig, data, features):
     fields = [
-        ("average_luxury_score", "Archived LLaMA4 luxury rating"),
+        ("average_luxury_score", "LLaMA4 luxury rating"),
         *((SCORES[feature].raw_listing_value, SCORES[feature].raw_label) for feature in features),
     ]
     axes = fig.subplots(len(fields), 2, sharex="row")
