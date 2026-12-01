@@ -70,6 +70,16 @@ FIGURE_PART_TITLES = {
             "b": "Held-out loss Shapley contributions from gradient boosting",
         },
     },
+    "17": {
+        "A": {
+            "a": "Hazard ratios from the proportional hazards model",
+            "b": "Partial effects on survival from the proportional hazards model",
+        },
+        "B": {
+            "a": "Hazard ratios from the proportional hazards model",
+            "b": "Partial effects on survival from the proportional hazards model",
+        },
+    },
     "A4": {
         "A": {
             "a": "Shapley contributions to held-out test MAE from linear regression",

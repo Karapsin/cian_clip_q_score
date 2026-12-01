@@ -224,29 +224,48 @@ def kaplan_meier(fig, fits, feature):
         ax.grid(linestyle=":", alpha=0.7)
 
 
-def cox_figure(fig, fits, features):
-    axes = fig.subplots(len(features) + 1, 2, squeeze=False)
+def cox_figure(
+    fig,
+    fits,
+    features,
+    *,
+    include_hazard_ratios=True,
+    include_partial_effects=True,
+):
+    if not include_hazard_ratios and not include_partial_effects:
+        raise ValueError("At least one Figure 17 component must be included.")
+    row_count = int(include_hazard_ratios) + len(features) * int(include_partial_effects)
+    axes = fig.subplots(row_count, 2, squeeze=False)
     terms = [*features, "np.log(price_first)", "np.log(totalArea)"]
     labels = [*(FEATURE_LABELS[feature] for feature in features), "Log initial price", "Log area"]
     for column, (market, title) in enumerate(MARKETS.items()):
         fit = fits[market]
-        ax = axes[0, column]
-        summary = fit.cox.summary.loc[terms]
-        ratios = summary["exp(coef)"].to_numpy()
-        lower = summary["exp(coef) lower 95%"].to_numpy()
-        upper = summary["exp(coef) upper 95%"].to_numpy()
-        positions = np.arange(len(terms))[::-1]
-        ax.errorbar(ratios, positions, xerr=[ratios - lower, upper - ratios], fmt="s", capsize=3, color="black")
-        ax.axvline(1, color="grey", linestyle="--")
-        ax.set_yticks(positions, labels)
-        ax.set(title=title, xlabel="Hazard ratio per point (95% CI)")
-        for row, feature in enumerate(features, start=1):
-            ax = axes[row, column]
-            levels = np.unique(fit.duration[feature].quantile([0.10, 0.50, 0.90]).to_numpy())
-            fit.cox.plot_partial_effects_on_outcome(feature, values=levels, cmap="viridis", ax=ax, plot_baseline=False)
-            ax.legend([f"{level:.3g}" for level in levels], title=FEATURE_LABELS[feature], fontsize="small", title_fontsize="small")
-            ax.set(xlabel="Days since listing", ylabel="Survival probability")
-            ax.grid(linestyle=":", alpha=0.7)
+        row_offset = 0
+        if include_hazard_ratios:
+            ax = axes[0, column]
+            summary = fit.cox.summary.loc[terms]
+            ratios = summary["exp(coef)"].to_numpy()
+            lower = summary["exp(coef) lower 95%"].to_numpy()
+            upper = summary["exp(coef) upper 95%"].to_numpy()
+            positions = np.arange(len(terms))[::-1]
+            ax.errorbar(ratios, positions, xerr=[ratios - lower, upper - ratios], fmt="s", capsize=3, color="black")
+            ax.axvline(1, color="grey", linestyle="--")
+            ax.set_yticks(positions, labels)
+            ax.set(title=title, xlabel="Hazard ratio per point (95% CI)")
+            row_offset = 1
+        if include_partial_effects:
+            for row, feature in enumerate(features, start=row_offset):
+                ax = axes[row, column]
+                levels = np.unique(fit.duration[feature].quantile([0.10, 0.50, 0.90]).to_numpy())
+                fit.cox.plot_partial_effects_on_outcome(
+                    feature, values=levels, cmap="viridis", ax=ax, plot_baseline=False,
+                )
+                ax.legend(
+                    [f"{level:.3g}" for level in levels], title=FEATURE_LABELS[feature],
+                    fontsize="small", title_fontsize="small",
+                )
+                ax.set(title=title, xlabel="Days since listing", ylabel="Survival probability")
+                ax.grid(linestyle=":", alpha=0.7)
 
 
 def distributions(fig, data, features):
@@ -381,4 +400,17 @@ def export_variant_figures(
             figure = plt.figure(figsize=size, layout="constrained")
             builder(figure, paired if number == "A1" else fits, features)
             save_variant_figure(directory, number, variant, figure)
+            if number == "17":
+                components = (
+                    ("a", True, False, 1),
+                    ("b", False, True, len(features)),
+                )
+                for suffix, include_hazard_ratios, include_partial_effects, row_count in components:
+                    figure = plt.figure(figsize=(10, 2.65 * row_count), layout="constrained")
+                    cox_figure(
+                        figure, fits, features,
+                        include_hazard_ratios=include_hazard_ratios,
+                        include_partial_effects=include_partial_effects,
+                    )
+                    save_variant_figure(directory, f"17{suffix}", variant, figure)
         print(f"Saved Figures 05–17 and A1 for variant {variant}", flush=True)
