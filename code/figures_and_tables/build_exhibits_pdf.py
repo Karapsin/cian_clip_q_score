@@ -70,6 +70,16 @@ FIGURE_PART_TITLES = {
             "b": "Held-out loss Shapley contributions from gradient boosting",
         },
     },
+    "A4": {
+        "A": {
+            "a": "Shapley contributions to held-out test MAE from linear regression",
+            "b": "Shapley contributions to held-out test MAE from gradient boosting",
+        },
+        "B": {
+            "a": "Shapley contributions to held-out test MAE from linear regression",
+            "b": "Shapley contributions to held-out test MAE from gradient boosting",
+        },
+    },
 }
 
 TABLE_PREAMBLE = r"""

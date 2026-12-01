@@ -369,6 +369,10 @@ def export_variant_figures(
         figure = plt.figure(figsize=(10, 7), layout="constrained")
         loss_shapley_figure(figure, fits, features, mae_contributions, loss_name="MAE")
         save_variant_figure(directory, "A4", variant, figure)
+        for suffix, model_row in (("a", 0), ("b", 1)):
+            figure = plt.figure(figsize=(10, 3.5), layout="constrained")
+            plot_loss_shapley_rows(figure, mae_contributions, features, (model_row,), loss_name="MAE")
+            save_variant_figure(directory, f"A4{suffix}", variant, figure)
 
         for number, builder, size in [
             ("17", cox_figure, (10, 2.65 * (len(features) + 1))),
