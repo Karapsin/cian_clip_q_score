@@ -116,7 +116,7 @@ python code/figures_and_tables/export_prompt_tables.py
 python code/figures_and_tables/build_exhibits_pdf.py
 ```
 
-Individual PDFs in `outputs/figures/` have no overall figure title. The PDF builder saves a matching `_with_title.pdf` version for each figure and uses those titled versions in `tables_and_figures.pdf`.
+Individual PDFs in `outputs/figures/` have no overall figure title. The PDF builder saves a matching `_with_title.pdf` version for each figure and uses those titled versions in `tables_and_figures.pdf`. Figure 8A is also exported as the three separate pairs `figure_08a_A`, `figure_08b_A`, and `figure_08c_A` (untitled and titled versions).
 
 The prompt tables are Table 9A (old interior scoring prompts), Table 9B (recommended interior scoring prompts, with a note on unfinished images), and Table 10 (photo classification prompts). The PDF builder includes these tables alongside the notebook-generated exhibits.
 

@@ -35,6 +35,11 @@ PROMPT_TABLES = [
     ("9B", 8, "CLIP prompts used to score interior photos (recommended prompt set)", "table_09_B.tex"),
     ("10", 9, "CLIP prompts used to classify listing photos", "table_10.tex"),
 ]
+FIGURE_08A_PART_TITLES = {
+    "a": "Interior polarity by total area and number of rooms",
+    "b": "Interior polarity by number of rooms",
+    "c": "Interior polarity by number of bathrooms",
+}
 
 TABLE_PREAMBLE = r"""
 \documentclass[11pt]{article}
@@ -264,6 +269,24 @@ def append_figures(document, directory, outline):
                     raise ValueError(f"Expected one page in {path}")
                 titled_path = directory / f"figure_{number}{suffix}_with_title.pdf"
                 save_titled_figure(figure, title, titled_path)
+                if number == "08" and variant == "A":
+                    for part, subtitle in FIGURE_08A_PART_TITLES.items():
+                        part_suffix = f"08{part}_{variant}"
+                        part_path = directory / f"figure_{part_suffix}.pdf"
+                        part_title = (
+                            f"Figure 8A({part}). {subtitle} · {VARIANT_TITLES[variant]}"
+                        )
+                        with pymupdf.open(part_path) as part_figure:
+                            if len(part_figure) != 1:
+                                raise ValueError(f"Expected one page in {part_path}")
+                            part_titled_path = directory / f"figure_{part_suffix}_with_title.pdf"
+                            save_titled_figure(part_figure, part_title, part_titled_path)
+                        with pymupdf.open(part_titled_path) as titled:
+                            if len(titled) != 1:
+                                raise ValueError(f"Expected one titled page in {part_titled_path}")
+                            outline.append([2, part_title, len(document) + 1])
+                            document.insert_pdf(titled)
+                    continue
             with pymupdf.open(titled_path) as titled:
                 if len(titled) != 1:
                     raise ValueError(f"Expected one titled page in {titled_path}")
