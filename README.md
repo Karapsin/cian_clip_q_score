@@ -26,6 +26,7 @@ code/
   figures_and_tables/
     figures.ipynb                     # Generate figure PDFs
     tables.ipynb                      # Generate regression tables and numeric exports
+    geographic_analysis.ipynb         # Explore CLIP scores, prices, and geographic distances
     export_prompt_tables.py           # Export the CLIP prompt tables from inputs/prompts.json
     build_exhibits_pdf.py             # Combine tables and figures into one PDF
     update_variant_report.py          # Build the HTML variant comparison report
@@ -103,9 +104,12 @@ The repository includes the processed listings, scoring results, figures, tables
 ```bash
 jupyter notebook code/figures_and_tables/figures.ipynb
 jupyter notebook code/figures_and_tables/tables.ipynb
+jupyter notebook code/figures_and_tables/geographic_analysis.ipynb
 ```
 
 Run the cells in order to refresh the outputs under `outputs/`. The notebooks read the processed data already included in `inputs/datasets/` and `outputs/clip_and_photo_stats/`.
+
+The geographic analysis notebook relates listing prices and adjusted interior CLIP Q-scores to location, emphasizing distance to industrial zones.
 
 The exhibit set includes Figure A.3, which breaks down listing photos by category, and Table 8, which compares CLIP photo-type predictions with the manually labeled validation sample in `inputs/datasets/labeled_validation_dataset.parquet`.
 
