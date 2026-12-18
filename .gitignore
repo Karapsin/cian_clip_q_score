@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 .paper-venv/
+.env
 .venv/
 venv/
 .parts/
@@ -13,3 +14,4 @@ venv/
 *.temp
 .DS_Store
 Thumbs.db
+outputs/industrial_zones/
